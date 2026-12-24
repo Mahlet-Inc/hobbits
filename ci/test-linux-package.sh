@@ -21,8 +21,7 @@ if [[ "$1" == standalone ]]; then
         PYTHONPATH=/missing-python-path QT_QPA_PLATFORM=offscreen)
     "${clean_env[@]}" /usr/bin/timeout 30 "$bin_dir/hobbits-python-tests" --bundled
     "${clean_env[@]}" /usr/bin/timeout 30 "$bin_dir/hobbits-runner" list \
-        --config "$check_dir/hobbits.ini" > "$check_dir/plugins.log" 2>&1
-    cat "$check_dir/plugins.log"
+        --config "$check_dir/hobbits.ini" 2>&1 | tee "$check_dir/plugins.log"
     grep -qx 'Operator: Python Runner' "$check_dir/plugins.log"
     grep -qx 'Analyzer: Kaitai Struct' "$check_dir/plugins.log"
     ! grep -q 'could not be loaded as a plugin' "$check_dir/plugins.log"
@@ -43,12 +42,15 @@ elif [[ "$1" == deb ]]; then
     # A clean Ubuntu image proves apt pulls in Python and all other dependencies,
     # without access to GitHub's tool cache or this job's build outputs.
     docker run --rm -v "$PWD/build/app:/packages:ro" -v "$check_dir:/checks:ro" \
-        -e QT_QPA_PLATFORM=offscreen ubuntu:24.04 bash -ec '
+        -e QT_QPA_PLATFORM=offscreen ubuntu:24.04 bash -eo pipefail -c '
             apt-get update -qq
             apt-get install -y --no-install-recommends /packages/hobbits_*.deb
+            # Check plugin RPATHs independently of Qt libraries already loaded by the runner.
+            for plugin in /usr/lib/hobbits/qt/plugins/{imageformats/libqgif,imageformats/libqico,platforms/libqoffscreen}.so; do
+                ldd "$plugin" | grep -F "libQt6Core.so.6 => /usr/lib/hobbits/"
+            done
             timeout 30 /checks/hobbits-python-tests --system-python
-            timeout 30 hobbits-runner list --config /tmp/hobbits.ini > /tmp/plugins.log 2>&1
-            cat /tmp/plugins.log
+            timeout 30 hobbits-runner list --config /tmp/hobbits.ini 2>&1 | tee /tmp/plugins.log
             grep -qx "Operator: Python Runner" /tmp/plugins.log
             grep -qx "Analyzer: Kaitai Struct" /tmp/plugins.log
             ! grep -q "could not be loaded as a plugin" /tmp/plugins.log

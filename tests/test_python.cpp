@@ -89,7 +89,7 @@ int main(int argc, char **argv)
         auto result = PythonInterpreter::runProcessScript(PythonRequest::create(script.fileName()));
         return require(result->errors().isEmpty(), qPrintable(result->errors().join("\n") + "\n" + result->getStdErr())) &&
                require(result->getStdErr().isEmpty(), qPrintable(result->getStdErr())) &&
-               require(result->getStdOut() == "Python runtime OK\n",
+               require(result->getStdOut().replace("\r\n", "\n") == "Python runtime OK\n",
                        "Packaged Python runtime check did not complete") ? 0 : 1;
     }
     script.write(
@@ -143,7 +143,8 @@ int main(int argc, char **argv)
             auto result = PythonInterpreter::runProcessScript(request);
             return require(result->errors().isEmpty(), qPrintable(result->errors().join("\n"))) &&
                    require(result->getStdErr().isEmpty(), qPrintable(result->getStdErr())) &&
-                   require(result->getStdOut() == "loaded once\nfinished", "Script executed twice or output was not flushed") &&
+                   require(result->getStdOut().replace("\r\n", "\n") == "loaded once\nfinished",
+                           "Script executed twice or output was not flushed") &&
                    require(bits->at(3), "Python bit binding failed");
         }));
     }

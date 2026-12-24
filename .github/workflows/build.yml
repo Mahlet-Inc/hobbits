@@ -177,6 +177,11 @@ jobs:
           $runners = @(Get-ChildItem -LiteralPath $destination -Filter hobbits-runner.exe -Recurse)
           if ($runners.Count -ne 1) { throw 'Expected one packaged runner' }
           $package = $runners[0].DirectoryName
+          foreach ($plugin in 'qwindows.dll', 'qoffscreen.dll') {
+            if (!(Test-Path -LiteralPath "$package/plugins/platforms/$plugin")) {
+              throw "Missing packaged Qt platform plugin $plugin"
+            }
+          }
           Copy-Item build/bin/hobbits-python-tests.exe -Destination $package
           # Only Windows itself is on PATH. Poison Python's environment as well:
           # the package must use its own runtime, even on a machine with Python.

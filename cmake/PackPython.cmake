@@ -7,7 +7,10 @@ function(pack_windows_python)
         OUTPUT_VARIABLE pythonPrefix OUTPUT_STRIP_TRAILING_WHITESPACE
         COMMAND_ERROR_IS_FATAL ANY)
     file(TO_CMAKE_PATH "${pythonPrefix}" pythonPrefix)
-    if(NOT EXISTS "${Python3_STDLIB}/encodings/__init__.py" OR
+    # FindPython can return native Windows separators. Convert them before
+    # install() writes the path into a quoted string in cmake_install.cmake.
+    file(TO_CMAKE_PATH "${Python3_STDLIB}" pythonStdlib)
+    if(NOT EXISTS "${pythonStdlib}/encodings/__init__.py" OR
        NOT IS_DIRECTORY "${pythonPrefix}/DLLs" OR
        NOT EXISTS "${pythonPrefix}/LICENSE.txt")
         message(FATAL_ERROR
@@ -20,7 +23,7 @@ function(pack_windows_python)
     install(FILES "$<TARGET_FILE:Python3::Python>" DESTINATION "." COMPONENT runtime)
     file(GLOB pythonSupportDlls "${pythonPrefix}/python3.dll" "${pythonPrefix}/vcruntime*.dll")
     install(FILES ${pythonSupportDlls} DESTINATION "." COMPONENT runtime)
-    install(DIRECTORY "${Python3_STDLIB}/" DESTINATION "python/Lib" COMPONENT runtime
+    install(DIRECTORY "${pythonStdlib}/" DESTINATION "python/Lib" COMPONENT runtime
         PATTERN "site-packages" EXCLUDE
         PATTERN "__pycache__" EXCLUDE
         PATTERN "test" EXCLUDE

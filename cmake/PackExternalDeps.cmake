@@ -53,6 +53,10 @@ function(pack_qt_libs)
             set(qtPluginsDir "lib/hobbits/qt/plugins")
         endif()
         set(platformOptions "GENERATE_QT_CONF\n    BIN_DIR \"${binDir}\"\n    LIB_DIR \"${CMAKE_INSTALL_LIBDIR}\"\n    PLUGINS_DIR \"${qtPluginsDir}\"")
+        if(WIN32 AND TARGET Qt6::QOffscreenIntegrationPlugin)
+            # windeployqt defaults to qwindows even when qt_import_plugins includes offscreen.
+            string(APPEND platformOptions "\n    DEPLOY_TOOL_OPTIONS --include-plugins qoffscreen")
+        endif()
     endif()
 
     # The application's own libraries are already installed with their final RPATH.
@@ -87,5 +91,22 @@ qt_deploy_runtime_dependencies(
     ${platformOptions}
     NO_TRANSLATIONS)
 ")
-    install(SCRIPT "${deployScript}" COMPONENT runtime)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        # Qt 6.8 copies plugins via file(INSTALL), which honors DESTDIR, but
+        # patches their RPATH using the unstaged path. Give both operations the
+        # same physical prefix and restore CPack's staging for subsequent rules.
+        string(CONFIGURE [=[
+            function(hobbits_deploy_qt)
+                set(destdir "$ENV{DESTDIR}")
+                string(PREPEND CMAKE_INSTALL_PREFIX "${destdir}")
+                unset(ENV{DESTDIR})
+                include("@deployScript@")
+                set(ENV{DESTDIR} "${destdir}")
+            endfunction()
+            hobbits_deploy_qt()
+        ]=] deployCode @ONLY)
+        install(CODE "${deployCode}" COMPONENT runtime)
+    else()
+        install(SCRIPT "${deployScript}" COMPONENT runtime)
+    endif()
 endfunction()
