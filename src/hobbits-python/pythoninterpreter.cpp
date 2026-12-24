@@ -110,11 +110,24 @@ PythonInterpreter::PythonInterpreter() : m_worker(new QObject())
     QObject::connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
     m_thread.start();
     QMetaObject::invokeMethod(m_worker, [this] { initialize(); }, Qt::BlockingQueuedConnection);
+
+    // Windows stops worker threads before running DLL static destructors.
+    // Finalize while Qt can still dispatch to the interpreter thread, including
+    // for command-line programs that never enter the application event loop.
+    qAddPostRoutine([] { PythonInterpreter::instance().shutdown(); });
 }
 
 PythonInterpreter::~PythonInterpreter()
 {
+    shutdown();
+}
+
+void PythonInterpreter::shutdown()
+{
     QMutexLocker lock(&m_mutex);
+    if (!m_worker) {
+        return;
+    }
     QMetaObject::invokeMethod(m_worker, [this] {
         if (m_initializationError.isNull() && Py_IsInitialized()) {
             // Finalization consumes the thread state; do not release the GIL afterward.
@@ -124,12 +137,16 @@ PythonInterpreter::~PythonInterpreter()
     }, Qt::BlockingQueuedConnection);
     m_thread.quit();
     m_thread.wait();
+    m_worker = nullptr;
 }
 
 QSharedPointer<PythonResult> PythonInterpreter::runProcessScript(QSharedPointer<PythonRequest> request)
 {
     auto &interpreter = instance();
     QMutexLocker lock(&interpreter.m_mutex);
+    if (!interpreter.m_worker) {
+        return PythonResult::result({"Python interpreter has shut down"});
+    }
     QSharedPointer<PythonResult> result;
     QMetaObject::invokeMethod(interpreter.m_worker, [&] {
         try {

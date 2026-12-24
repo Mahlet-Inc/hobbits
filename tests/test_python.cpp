@@ -63,7 +63,12 @@ int main(int argc, char **argv)
                 "    import tkinter\n"
                 "    tcl = tkinter.Tcl()\n"
                 "    assert tcl.eval('expr 6 * 7') == '42'\n"
-                "    assert root in pathlib.Path(tcl.eval('info library')).resolve().parents\n");
+                // Tcl 9 can mount its library from a ZIP or the Tcl DLL. Check
+                // the backing file in that case, since pathlib cannot see zipfs.
+                "    source = tcl.eval('set initFile [file join [info library] init.tcl]')\n"
+                "    if tcl.eval('info commands zipfs') and tcl.eval('zipfs exists $initFile') == '1':\n"
+                "        source = tcl.eval('lindex [zipfs info $initFile] 0')\n"
+                "    assert root in pathlib.Path(source).resolve(strict=True).parents, source\n");
         }
         else {
             script.write(

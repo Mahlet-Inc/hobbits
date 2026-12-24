@@ -16,6 +16,7 @@ public:
 private:
     static PythonInterpreter& instance();
     void initialize();
+    void shutdown();
 
 public:
     static void waitForLock();
