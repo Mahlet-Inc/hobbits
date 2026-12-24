@@ -1,3 +1,11 @@
+## [0.56.1](https://github.com/Mahlet-Inc/hobbits/compare/v0.56.0...v0.56.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* finalize Python before Windows DLL teardown and verify Tcl zipfs origins ([4dbe81e](https://github.com/Mahlet-Inc/hobbits/commit/4dbe81ed76582ccaa6aa2180cf18ba9bb0bfa083))
+* include Python in the standalone CI exports ([930bbe6](https://github.com/Mahlet-Inc/hobbits/commit/930bbe6b1c0c68fdc6aeb8c0c4f62b7bac786409))
+
 # [0.56.0](https://github.com/Mahlet-Inc/hobbits/compare/v0.55.0...v0.56.0) (2026-11-12)
 
 
